@@ -30,10 +30,32 @@ window.addEventListener('DOMContentLoaded', () => {
   // پاک کردن
   $('clearBtn').onclick = () => { if (chat) chat.clear(); };
 
-  // حالت فراصوت
-  $('ultraToggle').addEventListener('change', (e) => {
-    if (engine) engine.setUltrasound(e.target.checked);
+  // حالت فراصوت — دکمه‌ی کنار کادر پیام (پیش‌فرض روشن = بی‌صداتر)
+  let ultra = (localStorage.getItem('sc_ultra') ?? '1') === '1';
+  const applyUltra = () => {
+    const btn = $('ultraBtn');
+    btn.classList.toggle('active', ultra);
+    $('ultraIcon').textContent = ultra ? '🔇' : '🔊';
+    btn.title = ultra ? 'فراصوت (بی‌صداتر) — روشن' : 'قابل‌شنیدن — روشن';
+    if (engine) engine.setUltrasound(ultra);
+    // هماهنگ‌سازی با سوییچ بالای صفحه اگر وجود داشت
+    const tog = $('ultraToggle'); if (tog) tog.checked = ultra;
+  };
+  $('ultraBtn').onclick = () => {
+    ultra = !ultra;
+    localStorage.setItem('sc_ultra', ultra ? '1' : '0');
+    applyUltra();
+  };
+  const topTog = $('ultraToggle');
+  if (topTog) topTog.addEventListener('change', (e) => {
+    ultra = e.target.checked;
+    localStorage.setItem('sc_ultra', ultra ? '1' : '0');
+    applyUltra();
   });
+  applyUltra();
+
+  // در دسترس‌سازی برای join()
+  window.__getUltra = () => ultra;
 });
 
 function switchLang(lang) { setLang(lang); highlightLang(); }
@@ -53,7 +75,7 @@ async function join() {
   try {
     engine = new AudioEngine();
     await engine.init();
-    engine.setUltrasound($('ultraToggle').checked);
+    engine.setUltrasound(window.__getUltra ? window.__getUltra() : true);
 
     chat = new Chat({
       engine,
